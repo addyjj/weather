@@ -27,6 +27,23 @@ relevant scoped guidance when editing shared configuration that affects that are
 - Keep README commands, relative paths, CI jobs, and deployment guidance aligned
   with the monorepo layout. Run .NET commands from the root and npm commands from `ui/`.
 
+## Commit messages
+
+- Use Conventional Commits for every future commit:
+  `<type>[optional scope][!]: <description>`.
+- Choose the type that describes the change: `feat` for new functionality, `fix`
+  for bug fixes, `docs` for documentation, `test` for tests, `refactor` for code
+  restructuring, `perf` for performance improvements, `style` for formatting,
+  `build` for build tooling, `ci` for automation, `chore` for maintenance, and
+  `revert` for reversions.
+- Add a scope when it clarifies the affected area, such as `ui`, `api`,
+  `importer`, `db`, `deploy`, or `deps`.
+- Write a concise, imperative description with no trailing period, for example
+  `feat(ui): add wind speed panel` or `fix(api): handle missing station data`.
+- Mark breaking changes with `!` before the colon and explain the impact and
+  migration steps in a `BREAKING CHANGE:` footer.
+- Apply the same format to merge commit messages and squash-merge PR titles.
+
 ## Verification
 
 - Add or update tests for meaningful behavior changes and regressions.
