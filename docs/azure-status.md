@@ -1,6 +1,16 @@
 # Azure deployment status
 
-Deployed and verified on November 15, 2026 after review of the resource inventory.
+Applications deployed and verified on November 15, 2026 after review of the resource inventory.
+Infrastructure migrated to the subscription-scoped `weather-free` Azure Deployment
+Stack on November 26, 2026. The stack succeeded and manages 16 resources, including
+the resource group. It uses `detachAll` and deny mode `none`. All existing resource
+IDs and all 509,150 stored readings were preserved. API dependency health and MCP
+SQL access passed, and the import WebJob remained deployed.
+
+The old subscription deployment `weather-free` and resource-group deployment
+`weather-free-stack` history records were deleted after verification. Stack operations
+still have backing deployment records; the current nested module is named
+`weather-free-resources`. Future infrastructure changes use `infra/Deploy-Stack.ps1`.
 
 | Application | URL |
 | --- | --- |
@@ -30,7 +40,7 @@ Verified application flow:
 - MCP discovers both tools and successfully returns current conditions and a SQL history query.
 - The dashboard renders station readings, connects to SignalR, and receives a real
   `weatherData` event; the browser verification recorded no page errors.
-- All 128 .NET tests and eleven infrastructure regression checks pass. UI build,
+- All 128 .NET tests and fourteen infrastructure regression checks pass. UI build,
   lint, component tests, and local proxy/cross-origin browser tests passed during preparation.
 
 On November 15, 2026, 505,907 readings were copied from the local SQL Express

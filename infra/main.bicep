@@ -49,8 +49,8 @@ resource group 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   }
 }
 
-module stack 'resources.bicep' = {
-  name: 'weather-free-stack'
+module weatherResources 'resources.bicep' = {
+  name: 'weather-free-resources'
   scope: group
   params: {
     location: location
@@ -66,7 +66,7 @@ module stack 'resources.bicep' = {
 }
 
 output resourceGroupName string = group.name
-output resources object = stack.outputs.resources
-output urls object = stack.outputs.urls
-output database object = stack.outputs.database
-output identities object = stack.outputs.identities
+output resources object = weatherResources.outputs.resources
+output urls object = weatherResources.outputs.urls
+output database object = weatherResources.outputs.database
+output identities object = weatherResources.outputs.identities

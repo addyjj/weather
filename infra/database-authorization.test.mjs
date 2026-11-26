@@ -16,10 +16,10 @@ function renderWithAzureFixture(apiAppId = apiClientId) {
   const directory = mkdtempSync(join(tmpdir(), "weather-authorization-test-"));
   const commandPath = join(directory, process.platform === "win32" ? "az.cmd" : "az");
   const outputPath = join(directory, "authorize.sql");
-  const output = JSON.stringify({identities:{value:{apiPrincipalId:apiObjectId,mcpPrincipalId:mcpObjectId}}});
+  const output = JSON.stringify({outputs:{identities:{value:{apiPrincipalId:apiObjectId,mcpPrincipalId:mcpObjectId}}}});
   const mock = process.platform === "win32"
-    ? `@echo off\r\nif "%~1"=="deployment" (\r\n echo ${output}\r\n exit /b 0\r\n)\r\nif "%~5"=="${apiObjectId}" (\r\n echo ${apiAppId}\r\n exit /b 0\r\n)\r\nif "%~5"=="${mcpObjectId}" (\r\n echo ${mcpClientId}\r\n exit /b 0\r\n)\r\nexit /b 1\r\n`
-    : `#!/bin/sh\nif [ "$1" = "deployment" ]; then\n printf '%s\\n' '${output}'\n exit 0\nfi\ncase "$5" in\n '${apiObjectId}') printf '%s\\n' '${apiAppId}'; exit 0;;\n '${mcpObjectId}') printf '%s\\n' '${mcpClientId}'; exit 0;;\nesac\nexit 1\n`;
+    ? `@echo off\r\nif "%~1 %~2 %~3"=="stack sub show" (\r\n echo ${output}\r\n exit /b 0\r\n)\r\nif "%~5"=="${apiObjectId}" (\r\n echo ${apiAppId}\r\n exit /b 0\r\n)\r\nif "%~5"=="${mcpObjectId}" (\r\n echo ${mcpClientId}\r\n exit /b 0\r\n)\r\nexit /b 1\r\n`
+    : `#!/bin/sh\nif [ "$1" = "stack" ] && [ "$2" = "sub" ] && [ "$3" = "show" ]; then\n printf '%s\\n' '${output}'\n exit 0\nfi\ncase "$5" in\n '${apiObjectId}') printf '%s\\n' '${apiAppId}'; exit 0;;\n '${mcpObjectId}') printf '%s\\n' '${mcpClientId}'; exit 0;;\nesac\nexit 1\n`;
   try {
     writeFileSync(commandPath, mock, {mode:0o700});
     const result = spawnSync("pwsh", ["-NoLogo","-NoProfile","-File",join(repoRoot,"infra","Write-DatabaseAuthorization.ps1"),"-OutputPath",outputPath], {

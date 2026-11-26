@@ -1,6 +1,6 @@
 # Azure-only deployment using free tiers
 
-The reviewed stack was deployed on November 15, 2026. See the [deployment status](../docs/azure-status.md) for endpoints and verification. Creating templates, compiling them, and running Azure `what-if` does not deploy an app. Review the resource inventory before future creation or publishing.
+The apps were deployed on November 15, 2026. Their existing infrastructure was adopted into the subscription-scoped `weather-free` Azure Deployment Stack on November 26, 2026. See the [deployment status](../docs/azure-status.md) for endpoints and verification. Creating templates, compiling them, and running Azure `what-if` does not deploy an app. Review the resource inventory before future creation or publishing.
 
 ## Resource inventory before publishing
 
@@ -37,7 +37,20 @@ plus SELECT/INSERT on `dbo.DeviceData` for the API's on-demand import WebJob, an
 an MCP user with CONNECT plus SELECT on that table.
 The existing administrator account is reused; no human Entra user, user-assigned
 identity, app registration, role assignment, or GitHub OIDC identity is created.
-ARM also records the `weather-free-stack` module deployment (no hosting charge).
+The subscription-scoped `weather-free` Deployment Stack manages the resource
+group and the explicitly declared resources. Its policy is `detachAll`, so removing
+resources from the template or deleting the stack detaches rather than deletes
+them. Deny settings are `none`; the stack does not add resource locks.
+The `weather-free-resources` nested deployment is an implementation detail of
+the Bicep module, not the Deployment Stack itself. The SQL `master` database,
+SQL users/readings, app files/WebJobs, and manually added resources are not
+implicitly brought under stack management.
+
+The migration preserved all resource IDs and 509,150 readings. The old subscription
+`weather-free` and resource-group `weather-free-stack` deployment-history records
+were removed after verification. New backing deployment records are expected:
+Azure uses deployments to execute stack operations. Do not delete the active
+stack's backing deployment as routine history cleanup.
 
 No Azure SignalR service is needed: the existing API hosts SignalR itself. There
 is no Azure Functions app, storage account, Container Registry, Key Vault, Log
@@ -101,7 +114,9 @@ Official references:
 - `free-tier.test.mjs`: checks the compiled resource inventory and cost guards.
 - `Test-Region.ps1`: read-only SQL provisioning availability check before creation.
 - `authorize-apps.sql`: explicit least-privilege database authorization after migrations.
-- `Write-DatabaseAuthorization.ps1`: resolves managed identity client IDs and renders the SQL script.
+- `Write-DatabaseAuthorization.ps1`: reads stack outputs, resolves managed identity client IDs, and renders SQL.
+- `Deploy-Stack.ps1`: validates by default; `-Apply` creates/updates a subscription Deployment Stack with detach-only behavior.
+- `deployment-stack.test.mjs`: verifies the stack lifecycle policy and prevents writes after failed validation.
 
 From the repository root, with Azure CLI, Bicep, and Node installed:
 
@@ -130,8 +145,13 @@ $env:WEATHER_AMBIENT_MAC_ADDRESS = Read-Host 'Station MAC address'
 # Optional: set to your known public IPv4 address if you will run migrations locally.
 # $env:WEATHER_OPERATOR_IP = '203.0.113.10'
 ./infra/Test-Region.ps1 -Location westus3
-az deployment sub what-if --name weather-free --location westus2 --parameters infra/main.bicepparam --validation-level ProviderNoRbac
+az deployment sub what-if --name weather-free-preview --location westus2 --parameters infra/main.bicepparam --validation-level ProviderNoRbac
+./infra/Deploy-Stack.ps1
 ```
+
+The template what-if previews infrastructure changes; it does not create a
+regular deployment or a stack. `Deploy-Stack.ps1` without `-Apply` validates the
+actual stack request, including its detach-only and deny settings.
 
 Use dummy Ambient values for a planning-only preview if real credentials are not
 available. Secure parameters keep the keys out of deployment outputs. Do not save
@@ -149,8 +169,9 @@ before execution. An authenticated Azure CLI user can deploy
 without creating a new service principal or copying old GitHub secrets.
 
 ```powershell
-az deployment sub create --name weather-free --location westus2 --parameters infra/main.bicepparam --output none
-$outputs = az deployment sub show --name weather-free --query properties.outputs -o json | ConvertFrom-Json
+./infra/Deploy-Stack.ps1 -Apply
+$stack = az stack sub show --name weather-free -o json | ConvertFrom-Json
+$outputs = if ($null -ne $stack.outputs) { $stack.outputs } else { $stack.properties.outputs }
 $resources = $outputs.resources.value
 $urls = $outputs.urls.value
 $db = $outputs.database.value

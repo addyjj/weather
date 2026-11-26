@@ -126,7 +126,12 @@ and configuration precedence.
 
 ## Azure-only free-tier infrastructure and hosting
 
-The current hosting configuration is declared in `infra/main.bicep`. See the
+The current hosting configuration is declared in `infra/main.bicep` and managed
+through a subscription-scoped Azure Deployment Stack named `weather-free`. Use
+`infra/Deploy-Stack.ps1` to validate, then `-Apply` to create or update the stack.
+The stack uses `detachAll` and deny mode `none`; removing a resource from its
+template does not delete it. Deployment and publication remain explicit steps.
+See the
 [complete resource inventory, free limits, and review-first deployment steps](../infra/README.md).
 It uses Static Web Apps Free for the dashboard, a shared F1 Linux App Service plan
 for REST/SignalR and MCP, and the Azure SQL free offer with monthly-limit AutoPause.

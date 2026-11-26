@@ -30,7 +30,8 @@ The Azure deployment hosts the dashboard on Static Web Apps Free, both .NET
 hosts on a shared F1 App Service plan, and history in the Azure SQL free offer
 with AutoPause at its free limit. Free quotas mean
 sleeping, cold starts, and possible interruptions; the template never upgrades to
-a paid tier automatically.
+a paid tier automatically. Infrastructure is managed through the subscription
+Deployment Stack `weather-free`, using detach-only resource removal.
 
 Review the [complete resource inventory and deployment steps](infra/README.md)
 before creating resources or publishing. See [current deployment status and URLs](docs/azure-status.md). CI validates the templates and publishes
