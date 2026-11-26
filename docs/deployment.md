@@ -171,12 +171,30 @@ are required on the deployed App Service. HTTP 409 from the WebJobs API means
 the runtime is disabled. The API uses `WeatherHttp__AllowedHosts` instead of a
 global `AllowedHosts` setting: KuduAgent inherits global .NET settings and would
 reject its own internal management requests. Remove the old API `AllowedHosts`
-app setting when upgrading; MCP's setting remains unchanged. Keep basic publishing
-credentials disabled.
+app setting when upgrading; MCP's setting remains unchanged. The API's SCM basic
+publishing authentication is enabled for portal WebJobs management. FTP publishing
+and MCP basic publishing authentication remain disabled.
 
-In Azure Portal, open the REST API App Service, select **WebJobs**, select
-**weather-import**, and select **Run**. Its run details show progress and the
-success/failure status. Never expose the import as an unauthenticated REST route.
+In Azure Portal, open the API App Service, select **WebJobs**, select
+**weather-import**, and select **Run**. Select **Logs** to view its run history.
+SCM basic publishing authentication must be enabled for this portal feature;
+it also permits password-based publishing to the API's SCM endpoint. The Bicep
+template enables only that policy, without enabling FTP or MCP basic publishing.
+
+Alternatively, use the signed-in Azure CLI. First wake the free API app and SQL
+database, then run the on-demand job. In Azure Cloud Shell with Bash selected:
+
+```bash
+curl --fail --silent --show-error --max-time 120 https://weather-yqwclkoqjorko-api.azurewebsites.net/health/details
+az webapp webjob triggered run --resource-group weather --name weather-yqwclkoqjorko-api --webjob-name weather-import
+az webapp webjob triggered log --resource-group weather --name weather-yqwclkoqjorko-api --webjob-name weather-import
+```
+
+If the first attempt reports that the container cannot be reached, allow the
+free app to finish starting and retry. The API app explicitly sets
+`WEBSITES_ENABLE_APP_SERVICE_STORAGE=true` so the portal recognizes its included
+shared storage; this does not create an Azure Storage account.
+Never expose the import as an unauthenticated REST route.
 A successful rerun skips readings already stored.
 
 The job has no schedule. It exits after one import. It inherits

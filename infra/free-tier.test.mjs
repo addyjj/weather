@@ -75,7 +75,16 @@ test("SQL uses existing Entra admin and scoped app identities rather than passwo
     assert.match(setting.properties, /Authentication=Active Directory Managed Identity/);
   }
   assert.equal(ofType("Microsoft.Web/sites/config").filter((resource) => typeof resource.properties === "string").every((setting) => setting.properties.includes("Pooling=False")), true);
-  assert.equal(ofType("Microsoft.Web/sites/basicPublishingCredentialsPolicies").every((policy) => policy.properties.allow === false), true);
+
+});
+
+test("only API SCM basic authentication is enabled for portal WebJobs management", () => {
+  const policies = ofType("Microsoft.Web/sites/basicPublishingCredentialsPolicies");
+  const apiScm = policies.find((policy) => policy.name.includes("-api") && policy.name.includes("'scm'"));
+  assert.ok(apiScm);
+  assert.equal(apiScm.properties.allow, true);
+  assert.equal(policies.filter((policy) => policy.properties.allow).length, 1);
+  assert.equal(policies.filter((policy) => policy !== apiScm).every((policy) => policy.properties.allow === false), true);
 });
 
 test("Ambient credentials stay secure inputs and are never deployment outputs", () => {
@@ -92,6 +101,7 @@ test("UI CORS uses the provisioned Azure hostname and operator SQL access is opt
   const apiSettings = settings.find((setting) => setting.properties.includes("Cors__AllowedOrigins__0"));
   assert.match(apiSettings.properties, /defaultHostname/);
   assert.match(apiSettings.properties, /WEBSITE_SKIP_RUNNING_KUDUAGENT/);
+  assert.match(apiSettings.properties, /WEBSITES_ENABLE_APP_SERVICE_STORAGE/);
   assert.match(apiSettings.properties, /WeatherHttp__AllowedHosts/);
   assert.doesNotMatch(apiSettings.properties, /\x27AllowedHosts\x27/);
   const mcpSettings = settings.find((setting) => !setting.properties.includes("Cors__AllowedOrigins__0"));

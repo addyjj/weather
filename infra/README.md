@@ -25,7 +25,7 @@ These configuration/child resources are also part of the template:
 | --- | --- | --- |
 | API `config/web` | 1 | Enables the Linux WebJobs runtime while retaining the free hosting settings |
 | Web-app `config/appsettings` | 2 | Ambient secrets, managed-identity SQL connection, hostnames, and UI CORS origin |
-| Web-app `basicPublishingCredentialsPolicies/scm` and `/ftp` | 4 | Disable password-based publishing for both hosts |
+| Web-app `basicPublishingCredentialsPolicies/scm` and `/ftp` | 4 | Enable API SCM authentication for portal WebJobs; disable FTP and MCP basic publishing |
 | SQL `firewallRules/AllowAzureServices` | 1 | Allows Azure-hosted clients through the SQL network firewall; Entra authentication is still required |
 | SQL `backupShortTermRetentionPolicies/default` | 1 | Seven-day retention, daily differential backups, locally redundant storage |
 | SQL `firewallRules/OperatorIp` | 0 by default; 1 if requested | A single explicitly supplied public IPv4 address for migrations and imports |
@@ -202,8 +202,9 @@ az webapp deploy -g weather -n $resources.api --src-path artifacts/webapi.zip --
 az webapp deploy -g weather -n $resources.mcp --src-path artifacts/mcp.zip --type zip
 ```
 
-Azure CLI uses the signed-in Entra user's access; basic publishing credentials
-remain disabled. Ambient secrets come from Bicep app settings, not browser files.
+Azure CLI uses the signed-in Entra user's access. API SCM basic authentication is
+also enabled for portal WebJobs management; FTP and MCP basic publishing remain
+disabled. Ambient secrets come from Bicep app settings, not browser files.
 Azure terminates HTTPS; backend redirection is disabled to avoid redirect loops.
 The existing API/MCP contracts remain unauthenticated and internet-accessible;
 review the desired access policy before making the endpoints public.

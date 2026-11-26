@@ -210,6 +210,7 @@ resource apiSettings 'Microsoft.Web/sites/config@2024-04-01' = {
     WeatherHttp__AllowedHosts: api.properties.defaultHostName
     Cors__AllowedOrigins__0: 'https://${ui.properties.defaultHostname}'
     WEBSITE_SKIP_RUNNING_KUDUAGENT: 'false'
+    WEBSITES_ENABLE_APP_SERVICE_STORAGE: 'true'
   })
 }
 
@@ -221,11 +222,12 @@ resource mcpSettings 'Microsoft.Web/sites/config@2024-04-01' = {
   })
 }
 
+// Enable portal WebJobs management for the API; FTP and MCP publishing stay disabled.
 resource apiScmPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-04-01' = {
   parent: api
   name: 'scm'
   properties: {
-    allow: false
+    allow: true
   }
 }
 resource apiFtpPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-04-01' = {

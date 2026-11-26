@@ -178,9 +178,12 @@ Invoke-RestMethod 'http://localhost:5001/health/details'
 
 ## Import Ambient history with a WebJob
 
-The triggered `weather-import` WebJob runs alongside the Azure REST API. Run it in
-the API app's **WebJobs** page and view progress in its run logs. It has no schedule
-and does not run on application startup. See [WebJob deployment](docs/deployment.md#import-webjob).
+The triggered `weather-import` WebJob runs alongside the Azure REST API. Run it
+from the API app's **WebJobs** page: select **weather-import**, then **Run**.
+SCM basic publishing authentication is enabled for this portal feature. The
+signed-in Azure CLI or Azure Cloud Shell also works. The job has no schedule and
+does not run on application startup. See
+[WebJob deployment and run commands](docs/deployment.md#import-webjob).
 It inherits the API app's Ambient settings and managed-identity SQL connection;
 that identity has SELECT and INSERT on `dbo.DeviceData`, with no UPDATE, DELETE,
 or schema permissions. No SQL password or extra Azure resource is required.

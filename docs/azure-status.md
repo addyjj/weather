@@ -30,7 +30,7 @@ Verified application flow:
 - MCP discovers both tools and successfully returns current conditions and a SQL history query.
 - The dashboard renders station readings, connects to SignalR, and receives a real
   `weatherData` event; the browser verification recorded no page errors.
-- All 128 .NET tests and ten infrastructure regression checks pass. UI build,
+- All 128 .NET tests and eleven infrastructure regression checks pass. UI build,
   lint, component tests, and local proxy/cross-origin browser tests passed during preparation.
 
 On November 15, 2026, 505,907 readings were copied from the local SQL Express
@@ -64,8 +64,11 @@ confirming safe reruns. The job uses inherited app settings and the API's manage
 handles Kudu shutdown signals and emits periodic progress for longer backfills.
 Linux WebJobs require both `WEBSITE_SKIP_RUNNING_KUDUAGENT=false` and
 `config/web.webJobsEnabled=true`. API host filtering uses
-`WeatherHttp__AllowedHosts` to avoid interfering with KuduAgent. Basic publishing
-credentials and Always On remain disabled; the plan is still F1.
+`WeatherHttp__AllowedHosts` to avoid interfering with KuduAgent. On November 26,
+2026, SCM basic publishing authentication was enabled for the API so the portal
+can manage WebJobs. Shared App Service storage is explicitly enabled. FTP and MCP
+basic publishing authentication remain disabled. Always On remains disabled and
+the plan is still F1.
 
 See [the complete resource inventory and deployment guide](../infra/README.md)
 for future deployments, maintenance, limits, and database authorization commands.
