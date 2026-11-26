@@ -40,19 +40,18 @@ test("hosting stays on fixed Free SKUs with no always-on or scaled workers", () 
     assert.equal(app.properties.siteConfig.alwaysOn, false);
     assert.equal(app.properties.siteConfig.linuxFxVersion, "dotnet|11");
     assert.equal(app.properties.siteConfig.healthCheckPath, "/health");
-    assert.equal(app.properties.siteConfig.scmType, "GitHubAction");
     assert.equal(app.properties.serverFarmId.includes("Microsoft.Web/serverfarms"), true);
   }
 });
 
-test("portal source metadata links the existing main workflow without generating another one", () => {
+test("portal source metadata uses GitHub Actions mode without generating another workflow", () => {
   for (const source of ofType("Microsoft.Web/sites/sourcecontrols")) {
     assert.equal(source.properties, "[variables('githubSource')]");
     const properties = stack.variables.githubSource;
     assert.equal(properties.repoUrl, "https://github.com/addyjj/weather");
     assert.equal(properties.branch, "main");
     assert.equal(properties.isGitHubAction, true);
-    assert.equal(properties.isManualIntegration, true);
+    assert.equal(properties.isManualIntegration, false);
     assert.equal(properties.gitHubActionConfiguration.generateWorkflowFile, false);
   }
 });

@@ -24,7 +24,7 @@ These configuration/child resources are also part of the template:
 | Child resource | Quantity | Purpose |
 | --- | --- | --- |
 | API `config/web` | 1 | Enables the Linux WebJobs runtime while retaining the free hosting settings |
-| Web-app `sourcecontrols/web` | 2 | Links the existing main-branch GitHub Actions workflow in the portal without generating workflows or webhooks |
+| Web-app `sourcecontrols/web` | 2 | Links the existing main-branch GitHub Actions workflow in the portal with workflow generation disabled |
 | Web-app `config/appsettings` | 2 | Ambient secrets, managed-identity SQL connection, hostnames, and UI CORS origin |
 | Web-app `basicPublishingCredentialsPolicies/scm` and `/ftp` | 4 | Enable API SCM authentication for portal WebJobs; disable FTP and MCP basic publishing |
 | SQL `firewallRules/AllowAzureServices` | 1 | Allows Azure-hosted clients through the SQL network firewall; Entra authentication is still required |

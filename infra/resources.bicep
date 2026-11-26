@@ -134,7 +134,6 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
     siteConfig: {
       linuxFxVersion: 'dotnet|11'
       healthCheckPath: '/health'
-      scmType: 'GitHubAction'
       appCommandLine: 'dotnet Weather.WebApi.dll'
       alwaysOn: false
       ftpsState: 'Disabled'
@@ -153,7 +152,6 @@ resource apiWebJobsConfig 'Microsoft.Web/sites/config@2025-03-01' = {
   properties: {
     linuxFxVersion: 'dotnet|11'
     healthCheckPath: '/health'
-    scmType: 'GitHubAction'
     appCommandLine: 'dotnet Weather.WebApi.dll'
     alwaysOn: false
     ftpsState: 'Disabled'
@@ -180,7 +178,6 @@ resource mcp 'Microsoft.Web/sites@2024-04-01' = {
     siteConfig: {
       linuxFxVersion: 'dotnet|11'
       healthCheckPath: '/health'
-      scmType: 'GitHubAction'
       appCommandLine: 'dotnet Weather.Mcp.dll'
       alwaysOn: false
       ftpsState: 'Disabled'
@@ -196,7 +193,7 @@ var githubSource = {
   repoUrl: 'https://github.com/addyjj/weather'
   branch: 'main'
   isGitHubAction: true
-  isManualIntegration: true
+  isManualIntegration: false
   gitHubActionConfiguration: {
     generateWorkflowFile: false
     isLinux: true
