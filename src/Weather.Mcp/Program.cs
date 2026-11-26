@@ -47,6 +47,8 @@ builder.Services.AddMcpServer()
 
 await using var app = builder.Build();
 app.UseSerilogRequestLogging();
+// Platform liveness probes must not wake SQL or consume Ambient API requests.
+app.MapGet("/health", () => Results.Text("Healthy"));
 app.MapMcp("/mcp");
 var lifecycleLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Weather.Mcp.Lifecycle");
 lifecycleLogger.LogInformation("Starting Weather MCP server in {Environment}", app.Environment.EnvironmentName);

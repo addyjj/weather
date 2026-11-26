@@ -23,6 +23,7 @@ test("the resource inventory cannot silently add metered supporting services", (
     "Microsoft.Sql/servers/firewallRules": 2,
     "Microsoft.Web/sites": 2,
     "Microsoft.Web/sites/config": 3,
+    "Microsoft.Web/sites/sourcecontrols": 2,
     "Microsoft.Web/sites/basicPublishingCredentialsPolicies": 4,
   });
   assert.equal(Object.keys(stack.parameters).some((name) => /sku|tier|capacity|exhaustion/i.test(name)), false);
@@ -38,7 +39,21 @@ test("hosting stays on fixed Free SKUs with no always-on or scaled workers", () 
   for (const app of ofType("Microsoft.Web/sites")) {
     assert.equal(app.properties.siteConfig.alwaysOn, false);
     assert.equal(app.properties.siteConfig.linuxFxVersion, "dotnet|11");
+    assert.equal(app.properties.siteConfig.healthCheckPath, "/health");
+    assert.equal(app.properties.siteConfig.scmType, "GitHubAction");
     assert.equal(app.properties.serverFarmId.includes("Microsoft.Web/serverfarms"), true);
+  }
+});
+
+test("portal source metadata links the existing main workflow without generating another one", () => {
+  for (const source of ofType("Microsoft.Web/sites/sourcecontrols")) {
+    assert.equal(source.properties, "[variables('githubSource')]");
+    const properties = stack.variables.githubSource;
+    assert.equal(properties.repoUrl, "https://github.com/addyjj/weather");
+    assert.equal(properties.branch, "main");
+    assert.equal(properties.isGitHubAction, true);
+    assert.equal(properties.isManualIntegration, true);
+    assert.equal(properties.gitHubActionConfiguration.generateWorkflowFile, false);
   }
 });
 

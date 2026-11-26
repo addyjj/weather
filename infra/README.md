@@ -24,6 +24,7 @@ These configuration/child resources are also part of the template:
 | Child resource | Quantity | Purpose |
 | --- | --- | --- |
 | API `config/web` | 1 | Enables the Linux WebJobs runtime while retaining the free hosting settings |
+| Web-app `sourcecontrols/web` | 2 | Links the existing main-branch GitHub Actions workflow in the portal without generating workflows or webhooks |
 | Web-app `config/appsettings` | 2 | Ambient secrets, managed-identity SQL connection, hostnames, and UI CORS origin |
 | Web-app `basicPublishingCredentialsPolicies/scm` and `/ftp` | 4 | Enable API SCM authentication for portal WebJobs; disable FTP and MCP basic publishing |
 | SQL `firewallRules/AllowAzureServices` | 1 | Allows Azure-hosted clients through the SQL network firewall; Entra authentication is still required |
@@ -160,6 +161,14 @@ to the existing Azure apps through OIDC, update the App Service runtimes to .NET
 and verify the live services. Pull requests and `master` do not deploy. Manual
 dispatch on `main` can retry deployment. Hosting resource creation, schema
 migrations, and imports remain explicit operations.
+
+Both .NET hosts expose dependency-free `/health` liveness endpoints. Deployment
+sets App Service's `healthCheckPath` to `/health` and links its source metadata to
+the existing GitHub Actions workflow. A portal **Set up** label means the health
+path is unset, even when the application endpoint itself is healthy. Health checks
+on F1 provide health metrics but cannot replace unhealthy instances. The
+`/health/details` API endpoint intentionally remains an explicit dependency check
+rather than a platform probe, to avoid repeatedly waking SQL or calling Ambient.
 
 ## Preview only
 

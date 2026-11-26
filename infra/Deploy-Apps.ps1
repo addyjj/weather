@@ -33,13 +33,32 @@ $jobPath = Join-Path $ArtifactPath 'webapi/App_Data/jobs/triggered/weather-impor
 if (-not (Test-Path -LiteralPath (Join-Path $jobPath 'Weather.Import'))) { throw 'Missing self-contained import WebJob.' }
 $runtimeConfig = Join-Path $ArtifactPath 'runtime-config.json'
 # A JSON file also avoids Windows az.cmd interpreting the runtime's pipe as a shell operator.
-@{ linuxFxVersion = 'dotnet|11' } | ConvertTo-Json | Set-Content -LiteralPath $runtimeConfig
+@{ linuxFxVersion = 'dotnet|11'; healthCheckPath = '/health'; scmType = 'GitHubAction' } |
+    ConvertTo-Json | Set-Content -LiteralPath $runtimeConfig
 
 foreach ($target in @(@{ Name = $ApiName; Folder = 'webapi' }, @{ Name = $McpName; Folder = 'mcp' })) {
     $archive = Join-Path $ArtifactPath ($target.Folder + '.zip')
     Compress-Archive -Path (Join-Path $ArtifactPath ($target.Folder + '/*')) -DestinationPath $archive -Force
     & $azureCli webapp config set -g $ResourceGroup -n $target.Name --generic-configurations "@$runtimeConfig" --output none
     if ($LASTEXITCODE -ne 0) { throw "Runtime update failed: $($target.Name)" }
-    & $azureCli webapp deploy -g $ResourceGroup -n $target.Name --src-path $archive --type zip --clean true --restart true --timeout 600000 --output none
+    # Kudu verifies the upload; live smoke tests verify startup. CLI worker tracking
+    # can retain a failure from the runtime switch even after the new app is healthy.
+    & $azureCli webapp deploy -g $ResourceGroup -n $target.Name --src-path $archive --type zip --clean true --restart true --track-status false --timeout 600000 --output none
     if ($LASTEXITCODE -ne 0) { throw "Application deployment failed: $($target.Name)" }
+}
+
+# Link the portal to the existing workflow without generating a second pipeline or webhook.
+$sourceConfig = Join-Path $ArtifactPath 'source-control.json'
+@{ properties = @{
+    repoUrl = 'https://github.com/addyjj/weather'
+    branch = 'main'
+    isGitHubAction = $true
+    isManualIntegration = $true
+    gitHubActionConfiguration = @{ generateWorkflowFile = $false; isLinux = $true }
+} } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $sourceConfig
+foreach ($appName in @($ApiName, $McpName)) {
+    $app = Read-Azure -Arguments @('webapp', 'show', '-g', $ResourceGroup, '-n', $appName)
+    $sourceUrl = 'https://management.azure.com' + $app.id + '/sourcecontrols/web?api-version=2024-04-01'
+    & $azureCli rest --method put --url $sourceUrl --body "@$sourceConfig" --output none
+    if ($LASTEXITCODE -ne 0) { throw "Deployment source metadata update failed: $appName" }
 }

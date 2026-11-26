@@ -34,6 +34,15 @@ test("deployed dashboard reads the live API and connects to SignalR", async ({
 test("deployed MCP discovers tools and reads current conditions and SQL history", async ({
   request,
 }) => {
+  await expect
+    .poll(
+      async () => (await request.get(new URL("/health", mcp).href)).status(),
+      {
+        timeout: 90000,
+        intervals: [2000, 5000, 10000],
+      },
+    )
+    .toBe(200);
   let session: string | undefined;
   let id = 0;
   async function rpc(method: string, params: object) {

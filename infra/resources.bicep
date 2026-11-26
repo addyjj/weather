@@ -133,6 +133,8 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
     clientAffinityEnabled: false
     siteConfig: {
       linuxFxVersion: 'dotnet|11'
+      healthCheckPath: '/health'
+      scmType: 'GitHubAction'
       appCommandLine: 'dotnet Weather.WebApi.dll'
       alwaysOn: false
       ftpsState: 'Disabled'
@@ -150,6 +152,8 @@ resource apiWebJobsConfig 'Microsoft.Web/sites/config@2025-03-01' = {
   name: 'web'
   properties: {
     linuxFxVersion: 'dotnet|11'
+    healthCheckPath: '/health'
+    scmType: 'GitHubAction'
     appCommandLine: 'dotnet Weather.WebApi.dll'
     alwaysOn: false
     ftpsState: 'Disabled'
@@ -175,6 +179,8 @@ resource mcp 'Microsoft.Web/sites@2024-04-01' = {
     clientAffinityEnabled: false
     siteConfig: {
       linuxFxVersion: 'dotnet|11'
+      healthCheckPath: '/health'
+      scmType: 'GitHubAction'
       appCommandLine: 'dotnet Weather.Mcp.dll'
       alwaysOn: false
       ftpsState: 'Disabled'
@@ -183,6 +189,28 @@ resource mcp 'Microsoft.Web/sites@2024-04-01' = {
       http20Enabled: true
     }
   }
+}
+
+// Portal metadata describes the existing workflow; Azure must not generate another one.
+var githubSource = {
+  repoUrl: 'https://github.com/addyjj/weather'
+  branch: 'main'
+  isGitHubAction: true
+  isManualIntegration: true
+  gitHubActionConfiguration: {
+    generateWorkflowFile: false
+    isLinux: true
+  }
+}
+resource apiSource 'Microsoft.Web/sites/sourcecontrols@2024-04-01' = {
+  parent: api
+  name: 'web'
+  properties: githubSource
+}
+resource mcpSource 'Microsoft.Web/sites/sourcecontrols@2024-04-01' = {
+  parent: mcp
+  name: 'web'
+  properties: githubSource
 }
 
 // Pooling=False releases idle database sessions rather than preventing SQL's

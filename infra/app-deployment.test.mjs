@@ -16,7 +16,7 @@ function invoke({ paid = false, failUpload = false, missingJob = false } = {}) {
   const job = join(artifacts, "webapi/App_Data/jobs/triggered/weather-import");
   const plan = paid ? { name: "B1", tier: "Basic" } : { name: "F1", tier: "Free" };
   const planJson = JSON.stringify({ sku: plan });
-  const appJson = JSON.stringify({ appServicePlanId: "/subscriptions/test/resourceGroups/weather/providers/Microsoft.Web/serverfarms/plan" });
+  const appJson = JSON.stringify({ id: "/subscriptions/test/resourceGroups/weather/providers/Microsoft.Web/sites/app", appServicePlanId: "/subscriptions/test/resourceGroups/weather/providers/Microsoft.Web/serverfarms/plan" });
   try {
     mkdirSync(job, { recursive: true });
     mkdirSync(join(artifacts, "mcp"));
@@ -31,7 +31,13 @@ function invoke({ paid = false, failUpload = false, missingJob = false } = {}) {
       cwd: repo, env: { ...process.env, PATH: directory + delimiter + process.env.PATH }, encoding: "utf8", timeout: 30000,
     });
     if (result.error) throw result.error;
-    return { ...result, calls: existsSync(log) ? readFileSync(log, "utf8").trim().split(/\r?\n/) : [] };
+    const runtimeFile = join(artifacts, "runtime-config.json");
+    const sourceFile = join(artifacts, "source-control.json");
+    return { ...result,
+      calls: existsSync(log) ? readFileSync(log, "utf8").trim().split(/\r?\n/) : [],
+      runtime: existsSync(runtimeFile) ? JSON.parse(readFileSync(runtimeFile, "utf8").replace(/^\uFEFF/, "")) : null,
+      source: existsSync(sourceFile) ? JSON.parse(readFileSync(sourceFile, "utf8").replace(/^\uFEFF/, "")) : null,
+    };
   } finally {
     if (!directory.startsWith(prefix)) throw new Error("Unexpected fixture path");
     rmSync(directory, { recursive: true, force: true });
@@ -57,6 +63,14 @@ test("application deployment updates both runtimes and uploads the verified host
   assert.match(mutations[1], /webapp deploy.*-api.*webapi.zip/);
   assert.match(mutations[2], /config set.*-mcp.*--generic-configurations.*runtime-config.json/);
   assert.match(mutations[3], /webapp deploy.*-mcp.*mcp.zip/);
+  for (const upload of [mutations[1], mutations[3]]) assert.match(upload, /--track-status false/);
+  assert.deepEqual(result.runtime, { linuxFxVersion: "dotnet|11", healthCheckPath: "/health", scmType: "GitHubAction" });
+  assert.equal(result.calls.filter(call => /rest --method put/.test(call)).length, 2);
+  assert.equal(result.source.properties.repoUrl, "https://github.com/addyjj/weather");
+  assert.equal(result.source.properties.branch, "main");
+  assert.equal(result.source.properties.isGitHubAction, true);
+  assert.equal(result.source.properties.isManualIntegration, true);
+  assert.equal(result.source.properties.gitHubActionConfiguration.generateWorkflowFile, false);
   assert.ok(result.calls.every(call => !/sql |migration|triggered run|stack .*create/.test(call)));
 });
 test("a failed API upload stops deployment before touching MCP", () => {
@@ -64,4 +78,5 @@ test("a failed API upload stops deployment before touching MCP", () => {
   assert.notEqual(result.status, 0);
   assert.equal(result.calls.filter(call => /webapp deploy/.test(call)).length, 1);
   assert.equal(result.calls.filter(call => /config set/.test(call)).length, 1);
+  assert.equal(result.calls.filter(call => /rest --method put/.test(call)).length, 0);
 });
