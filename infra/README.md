@@ -163,8 +163,11 @@ dispatch on `main` can retry deployment. Hosting resource creation, schema
 migrations, and imports remain explicit operations.
 
 Both .NET hosts expose dependency-free `/health` liveness endpoints. Deployment
-sets App Service's `healthCheckPath` to `/health` and links its source metadata to
-the existing GitHub Actions workflow. A portal **Set up** label means the health
+sets App Service's `healthCheckPath` to `/health`. The source-control resources in
+`resources.bicep` link the portal to the existing workflow during administrative
+infrastructure setup. Routine CI deployment leaves these bindings untouched:
+Azure's GitHub source-link operation requires a user-level source-control record,
+which the passwordless deployment identity does not have. A portal **Set up** label means the health
 path is unset, even when the application endpoint itself is healthy. Health checks
 on F1 provide health metrics but cannot replace unhealthy instances. The
 `/health/details` API endpoint intentionally remains an explicit dependency check

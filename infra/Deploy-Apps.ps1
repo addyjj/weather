@@ -46,31 +46,3 @@ foreach ($target in @(@{ Name = $ApiName; Folder = 'webapi' }, @{ Name = $McpNam
     & $azureCli webapp deploy -g $ResourceGroup -n $target.Name --src-path $archive --type zip --clean true --restart true --track-status false --timeout 600000 --output none
     if ($LASTEXITCODE -ne 0) { throw "Application deployment failed: $($target.Name)" }
 }
-
-# Link the portal to the existing workflow without generating a second pipeline.
-$sourceConfig = Join-Path $ArtifactPath 'source-control.json'
-@{ properties = @{
-    repoUrl = 'https://github.com/addyjj/weather'
-    branch = 'main'
-    isGitHubAction = $true
-    isManualIntegration = $false
-    gitHubActionConfiguration = @{ generateWorkflowFile = $false; isLinux = $true }
-} } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $sourceConfig
-foreach ($appName in @($ApiName, $McpName)) {
-    $source = Read-Azure -Arguments @('webapp', 'deployment', 'source', 'show', '-g', $ResourceGroup, '-n', $appName)
-    if ($source.repoUrl -eq 'https://github.com/addyjj/weather' -and $source.branch -eq 'main' -and $source.isGitHubAction) {
-        continue
-    }
-    if ($source.repoUrl -and $source.repoUrl -ne 'https://github.com/addyjj/weather') {
-        throw "Refusing to replace another deployment source: $appName"
-    }
-    # Azure refuses an initial source binding if only scmType was set previously.
-    $providerConfig = Join-Path $ArtifactPath 'source-provider.json'
-    @{ scmType = 'None' } | ConvertTo-Json | Set-Content -LiteralPath $providerConfig
-    & $azureCli webapp config set -g $ResourceGroup -n $appName --generic-configurations "@$providerConfig" --output none
-    if ($LASTEXITCODE -ne 0) { throw "Deployment source preparation failed: $appName" }
-    $app = Read-Azure -Arguments @('webapp', 'show', '-g', $ResourceGroup, '-n', $appName)
-    $sourceUrl = 'https://management.azure.com' + $app.id + '/sourcecontrols/web?api-version=2024-04-01'
-    & $azureCli rest --method put --url $sourceUrl --body "@$sourceConfig" --output none
-    if ($LASTEXITCODE -ne 0) { throw "Deployment source metadata update failed: $appName" }
-}
