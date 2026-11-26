@@ -132,7 +132,7 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
     httpsOnly: true
     clientAffinityEnabled: false
     siteConfig: {
-      linuxFxVersion: 'DOTNETCORE|10.0'
+      linuxFxVersion: 'dotnet|11'
       appCommandLine: 'dotnet Weather.WebApi.dll'
       alwaysOn: false
       ftpsState: 'Disabled'
@@ -149,7 +149,7 @@ resource apiWebJobsConfig 'Microsoft.Web/sites/config@2025-03-01' = {
   parent: api
   name: 'web'
   properties: {
-    linuxFxVersion: 'DOTNETCORE|10.0'
+    linuxFxVersion: 'dotnet|11'
     appCommandLine: 'dotnet Weather.WebApi.dll'
     alwaysOn: false
     ftpsState: 'Disabled'
@@ -174,7 +174,7 @@ resource mcp 'Microsoft.Web/sites@2024-04-01' = {
     httpsOnly: true
     clientAffinityEnabled: false
     siteConfig: {
-      linuxFxVersion: 'DOTNETCORE|10.0'
+      linuxFxVersion: 'dotnet|11'
       appCommandLine: 'dotnet Weather.Mcp.dll'
       alwaysOn: false
       ftpsState: 'Disabled'

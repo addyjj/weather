@@ -21,7 +21,9 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npm run dev -- --host 127.0.0.1 --port 5178 --strictPort",
+      // Proxy and cross-origin coverage intentionally run two Vite instances.
+      command:
+        "npm run dev -- --host 127.0.0.1 --port 5178 --strictPort --bypass-lock",
       url: "http://127.0.0.1:5178",
       env: {
         WEATHER_API_URL: "http://127.0.0.1:5128",
@@ -30,7 +32,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npm run dev -- --host 127.0.0.1 --port 5179 --strictPort",
+      command:
+        "npm run dev -- --host 127.0.0.1 --port 5179 --strictPort --bypass-lock",
       url: "http://127.0.0.1:5179",
       env: { VITE_API_BASE_URL: "http://127.0.0.1:5128" },
       reuseExistingServer: false,

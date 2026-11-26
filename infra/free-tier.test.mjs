@@ -37,7 +37,7 @@ test("hosting stays on fixed Free SKUs with no always-on or scaled workers", () 
   assert.equal(ui.properties.repositoryUrl, undefined);
   for (const app of ofType("Microsoft.Web/sites")) {
     assert.equal(app.properties.siteConfig.alwaysOn, false);
-    assert.equal(app.properties.siteConfig.linuxFxVersion, "DOTNETCORE|10.0");
+    assert.equal(app.properties.siteConfig.linuxFxVersion, "dotnet|11");
     assert.equal(app.properties.serverFarmId.includes("Microsoft.Web/serverfarms"), true);
   }
 });
@@ -47,7 +47,7 @@ test("the API enables the WebJobs runtime while retaining F1-compatible settings
   assert.ok(webConfig);
   assert.equal(webConfig.properties.webJobsEnabled, true);
   assert.equal(webConfig.properties.alwaysOn, false);
-  assert.equal(webConfig.properties.linuxFxVersion, "DOTNETCORE|10.0");
+  assert.equal(webConfig.properties.linuxFxVersion, "dotnet|11");
 });
 
 test("SQL stops at the free allowance, caps data at 32 GiB, and avoids paid backup options", () => {

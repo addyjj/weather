@@ -1,9 +1,51 @@
 # Database migrations, containers, and deployment
 
+## .NET 11 upgrade
+
+All projects target `net11.0`. `global.json` selects stable SDK 11.0.100 or a
+newer .NET 11 feature band; it does not roll forward to .NET 12 or previews.
+CI and container builds use .NET 11, and EF Core and `dotnet-ef` use 11.0.0.
+
+The upgrade adopts the following features after reviewing Microsoft's
+[.NET 11 overview](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-11/overview),
+[runtime notes](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-11/runtime),
+[ASP.NET Core notes](https://learn.microsoft.com/aspnet/core/release-notes/aspnetcore-11?view=aspnetcore-11.0),
+and [EF Core notes](https://learn.microsoft.com/ef/core/what-is-new/ef-core-11.0/whatsnew):
+
+- Runtime Async is enabled through `runtime-async=on` in `Directory.Build.props`.
+  The HTTP, SQL, import, and streaming workflows use runtime-managed async
+  suspension and resumption. This enables the runtime's async optimizations and
+  clearer live stack traces; application-specific performance gains have not
+  been benchmarked. No preview features are enabled.
+- The .NET 11 JIT and library improvements apply through the runtime upgrade.
+- EF Core 11 supplies updated SQL translation and grouping behavior for history
+  queries. Existing SQL integration tests cover OData projections, grouping,
+  pagination, transactions, and timezone handling. No schema change is required;
+  historical migrations and their version annotations remain intact.
+- Following the [EF Core 11 breaking changes](https://learn.microsoft.com/ef/core/what-is-new/ef-core-11.0/breaking-changes),
+  `Microsoft.Data.SqlClient.Extensions.Azure` is explicitly referenced to preserve
+  managed-identity and developer Entra authentication with SqlClient 7.
+  Provider-resolution tests cover both modes without contacting Azure.
+
+Union types, complex-type schema changes, Blazor features, SignalR token refresh,
+and asynchronous request validation do not currently address a need in this
+React dashboard and its read-only REST/MCP interfaces, so they are not introduced.
+The existing REST payloads, weather units, and SignalR events are preserved.
+
+Azure App Service's current `webAppStacks` catalog identifies the .NET 11 Linux
+stack as `dotnet|11`; the Bicep templates use that exact identifier for both hosts
+and the API WebJobs configuration. Apply the infrastructure runtime update when
+deploying the upgraded framework-dependent applications. The import WebJob
+continues to publish a self-contained Linux runtime.
+
+.NET 11 requires x86-64-v2 instruction support on x64 machines. Check the
+[hardware requirements](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-11/runtime#updated-minimum-hardware-requirements)
+before deploying to older self-hosted machines.
+
 ## EF Core migrations
 
 Migrations are in `src/Weather.Infrastructure/WeatherHistory/Migrations`. The
-repository pins `dotnet-ef` 10.0.15 to match its EF Core packages. Restore the tool:
+repository pins `dotnet-ef` 11.0.0 to match its EF Core packages. Restore the tool:
 
 ```powershell
 dotnet tool restore
@@ -101,7 +143,7 @@ docker compose down
 
 The single Dockerfile provides `webapi`, `mcp`, `import`, and `migrate` targets.
 Normal `compose up` does not import data or apply migrations. The migration image
-is Linux x64. All targets use .NET 10. Local settings files and development
+is Linux x64. All targets use .NET 11. Local settings files and development
 credentials are excluded from both image contexts and published app artifacts.
 
 The UI's Vite proxy continues to use `http://localhost:5001`; set

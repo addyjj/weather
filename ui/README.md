@@ -4,7 +4,7 @@ React dashboard for the REST and SignalR host in this repository. The frontend l
 
 ## Run locally
 
-Install Node.js 24.13+ and the .NET 10 SDK. From the repository root, configure Ambient credentials
+Install Node.js 24.13+ and the .NET 11 SDK. From the repository root, configure Ambient credentials
 in the environment or ignored `src/Weather.WebApi/appsettings.Local.json`, then run:
 
 ```powershell
@@ -41,6 +41,17 @@ WebSocket forwarding in the reverse proxy. Vite's development proxy is not inclu
 in static build output. Direct cross-origin hosting uses the API CORS configuration described above.
 
 ## Verify
+
+Builds use the native TypeScript 7 compiler through the `@typescript/native`
+package alias. The `typescript` alias supplies the TypeScript 6 compatibility API
+required by ESLint and Storybook, following Microsoft's
+[side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0).
+`npm run build` continues to invoke `tsc -b`.
+
+The scoped override for Storybook's `vite-plugin-react-docgen-typescript` selects
+0.9.1, which replaces the vulnerable transitive `glob` dependency with
+`tinyglobby`. Remove the override when Storybook's dependency range includes
+that release or a newer compatible version.
 
 ```powershell
 npm run build

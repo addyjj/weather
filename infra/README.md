@@ -13,8 +13,8 @@ suffix is `yqwclkoqjorko`.
 | --- | --- | --- |
 | Resource group | `weather` | Contains the complete stack |
 | App Service plan | `weather-free-plan` | Linux **F1 / Free**; shared by both backend hosts |
-| REST/SignalR web app | `weather-yqwclkoqjorko-api` | .NET 10; existing REST endpoints and `/weatherHub` |
-| MCP web app | `weather-yqwclkoqjorko-mcp` | .NET 10; `/mcp`, including SQL history |
+| REST/SignalR web app | `weather-yqwclkoqjorko-api` | .NET 11; existing REST endpoints and `/weatherHub` |
+| MCP web app | `weather-yqwclkoqjorko-mcp` | .NET 11; `/mcp`, including SQL history |
 | Static Web App | `weather-yqwclkoqjorko-ui` | **Free**; hosts the built React dashboard |
 | SQL logical server | `weather-yqwclkoqjorko-sql-westus3` | Entra-only authentication; existing human administrator |
 | SQL database | `weather-db` | **Free offer**, `GP_S_Gen5`, 2 vCores, maximum 32 GiB; pauses at the free limit |

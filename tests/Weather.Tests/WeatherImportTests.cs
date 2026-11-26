@@ -251,7 +251,7 @@ public sealed class WeatherImportIntegrationTests : IClassFixture<HistoryDatabas
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
-        var dll = Path.Combine(root, "src", "Weather.Import", "bin", configuration, "net10.0", "Weather.Import.dll");
+        var dll = Path.Combine(root, "src", "Weather.Import", "bin", configuration, new DirectoryInfo(AppContext.BaseDirectory).Name, "Weather.Import.dll");
         var info = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true };
         info.ArgumentList.Add(dll);

@@ -44,5 +44,5 @@ Run the commands below from `ui/`.
 - Run `npm run build`, `npm run lint`, and `npm test` for frontend code changes.
 - Run `npm run build-storybook` when changing components, stories, or Storybook config.
 - Run `npm run test:e2e` for REST/SignalR, startup-path, or dashboard-flow changes.
-  It requires the .NET 10 SDK, Chromium (`npx playwright install chromium`), and
+  It requires the .NET 11 SDK, Chromium (`npx playwright install chromium`), and
   available ports 5128, 5129, 5178, and 5179.

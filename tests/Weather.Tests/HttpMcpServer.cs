@@ -34,7 +34,7 @@ internal sealed class HttpMcpServer : IAsyncDisposable
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
-        var serverPath = Path.Combine(root, "src", host, "bin", configuration, "net10.0", host + ".dll");
+        var serverPath = Path.Combine(root, "src", host, "bin", configuration, new DirectoryInfo(AppContext.BaseDirectory).Name, host + ".dll");
         var info = new ProcessStartInfo("dotnet")
         {
             UseShellExecute = false, CreateNoWindow = true,

@@ -10,12 +10,15 @@ A weather dashboard, REST/SignalR API, MCP server, and history importer in one r
 The dashboard and backend services are independently buildable and deployable.
 See [UI setup](ui/README.md) for frontend commands and the sections below for backend setup.
 
-A .NET 10 Streamable HTTP MCP server with two tools:
+A .NET 11 Streamable HTTP MCP server with two tools:
 
 - `get_current_conditions`: latest outdoor conditions from Ambient Weather,
   as of the station's last upload.
 - `query_weather_history`: read-only querying of stored SQL Server readings using
   OData filters, projections, aggregates, sorting, and pagination.
+
+See the [.NET 11 upgrade notes](docs/deployment.md#net-11-upgrade) for adopted
+runtime features, compatibility considerations, and hosting requirements.
 
 Historical queries use SQL only. The MCP and REST hosts do not import data or
 change your database schema. An on-demand Azure WebJob imports Ambient history
@@ -459,7 +462,7 @@ EF migrations, Docker Compose, publish artifacts, and the Azure GitHub Actions
 workflow are documented in [deployment guidance](docs/deployment.md). Database
 migrations are explicit administrative commands; API/MCP startup never applies them.
 
-Install the .NET 10 SDK and ASP.NET Core runtime (included with the SDK). For the
+Install the .NET 11 SDK and ASP.NET Core runtime (included with the SDK). For the
 SQL integration/E2E tests, install SQL Server Express LocalDB on Windows and make
 the `MSSQLLocalDB` instance available under the user running the tests:
 
