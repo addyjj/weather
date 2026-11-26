@@ -1,4 +1,4 @@
-name: Build, test, and publish weather artifacts
+name: Build, test, and deploy weather
 
 on:
   push:
@@ -47,6 +47,8 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_API_BASE_URL: https://weather-yqwclkoqjorko-api.azurewebsites.net
       - run: npm test
       - run: npm run build-storybook
       - run: npx playwright install --with-deps chromium
@@ -83,6 +85,8 @@ jobs:
           WEATHER_AMBIENT_APPLICATION_KEY: 'ci-placeholder'
           WEATHER_AMBIENT_MAC_ADDRESS: 'ci-station'
         run: az bicep build-params --file infra/main.bicepparam --outfile artifacts/infra/parameters.json
+      - name: Compile passwordless deployment identity
+        run: az bicep build --file infra/github-deploy.bicep --outfile artifacts/infra/github-deploy.json
 
   containers:
     runs-on: ubuntu-latest
@@ -153,3 +157,78 @@ jobs:
         with:
           name: database
           path: artifacts/database
+
+  deploy:
+    needs: publish
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: weather-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      WEATHER_UI_URL: https://kind-beach-0fd6c791e.5.azurestaticapps.net
+      WEATHER_API_URL: https://weather-yqwclkoqjorko-api.azurewebsites.net
+      WEATHER_MCP_URL: https://weather-yqwclkoqjorko-mcp.azurewebsites.net/mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: webapi
+          path: artifacts/deploy/webapi
+      - uses: actions/download-artifact@v8
+        with:
+          name: mcp
+          path: artifacts/deploy/mcp
+      - uses: actions/download-artifact@v8
+        with:
+          name: ui
+          path: artifacts/deploy/ui
+      - name: Sign in to Azure with GitHub OIDC
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy API, import WebJob, and MCP
+        shell: pwsh
+        run: ./infra/Deploy-Apps.ps1
+      - name: Read and mask static site deployment token
+        id: swa
+        shell: bash
+        run: |
+          token=$(az staticwebapp secrets list -g weather -n weather-yqwclkoqjorko-ui --query properties.apiKey -o tsv)
+          test -n "$token"
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Deploy production dashboard
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: artifacts/deploy/ui
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+          production_branch: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install deployment smoke test dependencies
+        working-directory: ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Verify live dashboard, REST, SignalR, and MCP SQL access
+        working-directory: ui
+        run: npx playwright test --config playwright.deployed.config.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: deployment-browser-results
+          path: ui/test-results/deployed

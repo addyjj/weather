@@ -256,17 +256,31 @@ a sleeping app or exhausted quota can interrupt a run. For a future schedule,
 review that limitation before adding a schedule to `settings.job`; reliable
 scheduled operation requires a hosting decision. No paid tier is enabled here.
 
-## GitHub Actions verification and artifacts
+## GitHub Actions verification and deployment
 
 `.github/workflows/build-and-deploy.yml` runs on PRs, pushes to `main`/`master`,
 and manual dispatch. It builds/tests .NET with disposable LocalDB, builds/tests the
 UI and Storybook, runs browser workflows in proxy and cross-origin modes, validates
 the free-only Bicep resource inventory, and validates/smoke-tests the Docker images.
 After all verification jobs pass, it publishes downloadable webapi (including its WebJob), MCP, import-webjob ZIP,
-UI, and database migration artifacts. It does not provision resources, deploy to
-Azure, apply migrations, or run imports on a push. Publishing an artifact in CI is
-not publishing the application to the internet.
+UI, and database migration artifacts. On `main`, a serialized deployment job then
+signs in with GitHub OIDC, checks the existing Free hosting tiers, selects the
+.NET 11 runtimes, deploys the API with its WebJob and the MCP service, and uploads
+the prebuilt UI to Static Web Apps production. The UI build embeds the live API
+origin; `/api` remains the local-development proxy default.
+
+Post-deployment Playwright checks verify the real dashboard's REST data and
+SignalR connection, MCP tool discovery, current conditions, and a one-row SQL
+history query. Failures fail the deployment job and upload browser traces.
+PRs and `master` still run verification without deploying. Manual dispatch on
+`main` repeats the complete verified deployment. Deployment jobs never overlap;
+a newer push does not cancel an in-progress deployment.
+
+The pipeline does not apply database migrations, trigger imports, or provision
+hosting resources. It uses a separate narrowly scoped managed identity described
+in `infra/README.md`; the static-site deployment token is retrieved and masked
+only during the deployment job, rather than stored in the repository.
 
 Follow the approved manual Bicep and application deployment commands in
-`infra/README.md`. Any future automated Azure deployment identity and permissions
-must be added to the resource inventory before creation.
+`infra/README.md` for infrastructure or administrative maintenance. GitHub
+deployment identity bootstrap and permissions are included in that inventory.

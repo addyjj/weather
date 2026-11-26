@@ -38,7 +38,9 @@ Deployment Stack `weather-free`, using detach-only resource removal.
 
 Review the [complete resource inventory and deployment steps](infra/README.md)
 before creating resources or publishing. See [current deployment status and URLs](docs/azure-status.md). CI validates the templates and publishes
-build artifacts; pushes do not automatically create or deploy Azure resources.
+build artifacts, then deploys successful `main` pushes to the existing Azure apps
+and verifies the live services. Infrastructure creation, migrations, and imports
+remain explicit administrative operations.
 
 ## REST API
 

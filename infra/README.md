@@ -36,7 +36,7 @@ SQL authorization is an explicit post-provisioning step: an API user with CONNEC
 plus SELECT/INSERT on `dbo.DeviceData` for the API's on-demand import WebJob, and
 an MCP user with CONNECT plus SELECT on that table.
 The existing administrator account is reused; no human Entra user, user-assigned
-identity, app registration, role assignment, or GitHub OIDC identity is created.
+identity or app registration is created by the main application stack.
 The subscription-scoped `weather-free` Deployment Stack manages the resource
 group and the explicitly declared resources. Its policy is `detachAll`, so removing
 resources from the template or deleting the stack detaches rather than deletes
@@ -57,6 +57,34 @@ is no Azure Functions app, storage account, Container Registry, Key Vault, Log
 Analytics workspace, Application Insights, Front Door, private endpoint, paid
 certificate, custom domain purchase, or scheduled import job in this plan.
 An on-demand `weather-import` WebJob is packaged with the API on the existing plan.
+
+### GitHub deployment identity
+
+`github-deploy.bicep` separately provisions one user-assigned managed identity,
+`github-actions`, and one GitHub federated identity credential. With separately
+authorized `grantDeploymentAccess=true`, it also adds four scoped role assignments.
+These are identity/access resources with no paid hosting SKU.
+When authorized, the identity receives Website Contributor on the existing API and MCP apps,
+Contributor on the existing Static Web App (to read its deployment token), and
+Reader on the existing F1 plan (for preflight SKU checks). It has no SQL access,
+subscription/resource-group Contributor grant, or role-assignment permissions.
+The immutable OIDC subject permits only `addyjj/weather` runs on `main`.
+These bootstrap resources are managed separately from the `weather-free` stack.
+
+Bootstrap once as an authorized Azure administrator:
+
+```powershell
+az deployment group what-if -g weather --template-file infra/github-deploy.bicep
+az deployment group create -g weather -n weather-github-deploy --template-file infra/github-deploy.bicep
+# Only after approval of the four roles described above:
+az deployment group create -g weather -n weather-github-deploy --template-file infra/github-deploy.bicep --parameters grantDeploymentAccess=true
+```
+
+Set repository Actions variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and
+`AZURE_SUBSCRIPTION_ID` from the deployment outputs. They are public identifiers,
+not credentials. No client secret or publish profile is stored in GitHub.
+If moving or recreating the repository, check its OIDC customization API and
+update `githubSubject` to match the immutable owner/repository IDs exactly.
 
 ## What free means here
 
@@ -127,8 +155,11 @@ node --test infra/*.test.mjs
 ```
 
 CI runs these checks without Azure sign-in. It also compiles parameter bindings
-with dummy nonsecret values. CI builds, tests, and publishes downloadable artifacts;
-it does not provision infrastructure or deploy to Azure on a push.
+with dummy nonsecret values. Successful `main` pushes deploy the verified artifacts
+to the existing Azure apps through OIDC, update the App Service runtimes to .NET 11,
+and verify the live services. Pull requests and `master` do not deploy. Manual
+dispatch on `main` can retry deployment. Hosting resource creation, schema
+migrations, and imports remain explicit operations.
 
 ## Preview only
 
