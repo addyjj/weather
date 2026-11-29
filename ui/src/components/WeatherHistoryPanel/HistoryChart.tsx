@@ -21,22 +21,22 @@ export function HistoryChart({
   );
 
   return (
-    <div role="group" aria-label={`${metric.title} by date`}>
-      <div className="relative mt-5 h-56 font-mono text-xs text-slate-500 dark:text-slate-400">
+    <div role="group" aria-label={`${metric.title} by date`} className="h-full">
+      <div className="relative h-full font-mono text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
         <div
           className="absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between"
           aria-hidden="true"
         >
           {ticks.map((tick) => (
-            <div key={tick} className="flex h-0 items-center gap-2">
-              <span className="w-13 shrink-0">
+            <div key={tick} className="flex h-0 items-center gap-1 sm:gap-2">
+              <span className="w-11 shrink-0 sm:w-13">
                 {Number(tick.toFixed(metric.digits + 1)).toLocaleString()}
               </span>
               <span className="grow border-t border-slate-200 dark:border-slate-700" />
             </div>
           ))}
         </div>
-        <div className="absolute inset-y-0 right-0 left-15 grid grid-flow-col auto-cols-fr">
+        <div className="absolute inset-y-0 right-0 left-12 grid grid-flow-col auto-cols-fr sm:left-15">
           {Array.from({ length: dayCount }, (_, index) => {
             const day = start.plus({ days: index });
             const reading = readings.get(day.toISODate()!);

@@ -142,12 +142,16 @@ test("shows an API error instead of zero weather measurements", async ({
 test("explores stored history below current conditions with no day selection", async ({
   page,
 }) => {
+  const initialHistory = Promise.withResolvers<void>();
+  const longerHistory = Promise.withResolvers<void>();
   await page.route(/\/weather-history\/daily\?/, async (route) => {
     const params = new URL(route.request().url()).searchParams;
     const days = Number(params.get("days"));
     const endDate = params.get("end") ?? "2026-11-15";
     const start = new Date(`${endDate}T00:00:00Z`);
     start.setUTCDate(start.getUTCDate() - days + 1);
+    if (days === 7) await initialHistory.promise;
+    if (days === 30) await longerHistory.promise;
     await route.fulfill({
       headers: { "access-control-allow-origin": "http://127.0.0.1:5179" },
       json: {
@@ -183,12 +187,16 @@ test("explores stored history below current conditions with no day selection", a
   await expect(
     current.getByRole("heading", { name: "68°", exact: true }),
   ).toBeVisible();
+  await expect(history.getByText("Loading weather history…")).toBeVisible();
+  const initialHeight = (await history.boundingBox())!.height;
+  initialHistory.resolve();
   expect((await history.boundingBox())!.y).toBeGreaterThan(
     (await current.boundingBox())!.y,
   );
   await expect(
     history.getByRole("img", { name: "Nov 14, Low 49°F, high 63°F" }),
   ).toBeVisible();
+  expect((await history.boundingBox())!.height).toBe(initialHeight);
   await expect(
     history.getByRole("img", { name: "Nov 13, No readings" }),
   ).toBeVisible();
@@ -204,35 +212,44 @@ test("explores stored history below current conditions with no day selection", a
   await expect(
     history.getByRole("img", { name: "Nov 14, 0 in" }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const mobileHeight = (await history.boundingBox())!.height;
+  const earlier = history.getByRole("button", { name: "Earlier range" });
+  expect((await earlier.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  expect((await earlier.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await history.getByRole("button", { name: "30 days" }).click();
+  await expect(history.getByRole("status")).toHaveText("Updating…");
+  await expect(history.getByRole("img")).toHaveCount(7);
+  expect((await history.boundingBox())!.height).toBe(mobileHeight);
+  longerHistory.resolve();
   await expect(history.getByRole("img")).toHaveCount(30);
+  expect((await history.boundingBox())!.height).toBe(mobileHeight);
+  await expect(history.getByRole("status")).toHaveCount(0);
   await history.getByLabel("Ending").fill("2026-11-10");
   await expect(
     history.getByText("No weather readings for this date range."),
   ).toBeVisible();
+  expect((await history.boundingBox())!.height).toBe(mobileHeight);
   await history.getByRole("button", { name: "Later range" }).click();
   await expect(history.getByLabel("Ending")).toHaveValue("2026-11-15");
   await expect(history.getByRole("img")).toHaveCount(30);
-  await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     history.getByRole("combobox", { name: "Reading" }),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    390,
+    320,
   );
   const ending = history.getByLabel("Ending", { exact: true });
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(ending).toHaveCSS("color-scheme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(ending).toHaveCSS("color-scheme", "light");
-  await history.getByRole("button", { name: "Earlier range" }).click();
+  await earlier.click();
   await expect(ending).toHaveValue("2026-10-16");
   await expect(
     history.getByText("No weather readings for this date range."),
   ).toBeVisible();
-  await expect(
-    history.getByRole("button", { name: "Earlier range" }),
-  ).toBeDisabled();
+  await expect(earlier).toBeDisabled();
 });
 
 test("reports unavailable history from the real API without affecting current conditions", async ({
