@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Requests to `/api/devices` and `/api/weatherHub`
+Open the URL printed by Vite. Requests to `/api/devices`, `/api/weather-history/daily`, and `/api/weatherHub`
 (including WebSockets) are proxied to `http://localhost:5001`; the `/api` prefix is
 removed. Set `WEATHER_API_URL` on the Vite process to use another backend address.
 `VITE_API_BASE_URL` defaults to `/api` and can override the browser's API base URL.
@@ -28,6 +28,9 @@ Restart Vite after changing environment files. Credentials stay on the server.
 The dashboard loads the initial reading over REST and receives `weatherData`
 updates from the SignalR hub. Failed initial connections retry; established
 connections reconnect automatically. Older events do not replace newer readings.
+
+Weather history appears below current conditions. It uses the API's imported SQL
+archive and configured station time zone. See the [history API settings](../README.md#daily-weather-history-dashboard).
 
 To host the UI separately, set `VITE_API_BASE_URL` to the API's HTTPS origin
 (without `/api`), and configure `Cors__AllowedOrigins__0` on the API to the UI's
@@ -55,7 +58,9 @@ that release or a newer compatible version.
 
 ```powershell
 npm run build
+npm run lint
 npm test
+npm run build-storybook
 npx playwright install chromium
 npm run test:e2e
 ```
@@ -67,8 +72,10 @@ Ports 5128, 5129, 5178, and 5179 must be available. Set `WEATHER_API_PROJECT` if
 is not at `../src/Weather.WebApi/Weather.WebApi.csproj`.
 Failure traces and screenshots are written to ignored `test-results/`.
 
-Playwright runs the three dashboard scenarios in both proxy and cross-origin modes
-(six tests total), including REST CORS headers and live SignalR updates.
+Playwright runs dashboard scenarios in both proxy and cross-origin modes, covering
+REST CORS headers, live SignalR updates, history navigation, and SQL unavailability.
+The browser chart test supplies fixed daily responses. The .NET LocalDB suite
+exercises the daily history REST endpoint against imported readings.
 
 ## Azure hosting
 

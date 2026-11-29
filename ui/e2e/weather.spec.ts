@@ -131,11 +131,135 @@ test("shows an API error instead of zero weather measurements", async ({
     }),
   );
   await page.goto("/");
-  await expect(page.getByRole("alert")).toContainText(
-    "Failed to fetch devices",
-    { timeout: 15000 },
-  );
+  await expect(
+    page.getByRole("region", { name: "Current conditions" }).getByRole("alert"),
+  ).toContainText("Failed to fetch devices", { timeout: 15000 });
   await expect(
     page.getByRole("heading", { name: "0°", exact: true }),
   ).toHaveCount(0);
+});
+
+test("explores stored history below current conditions with no day selection", async ({
+  page,
+}) => {
+  await page.route(/\/weather-history\/daily\?/, async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const days = Number(params.get("days"));
+    const endDate = params.get("end") ?? "2026-11-15";
+    const start = new Date(`${endDate}T00:00:00Z`);
+    start.setUTCDate(start.getUTCDate() - days + 1);
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "http://127.0.0.1:5179" },
+      json: {
+        startDate: start.toISOString().slice(0, 10),
+        endDate,
+        timeZone: "America/Chicago",
+        firstAvailableDate: "2026-10-01",
+        lastAvailableDate: "2026-11-15",
+        readings:
+          endDate === "2026-11-15"
+            ? [
+                {
+                  date: "2026-11-14",
+                  temperatureLow: 49,
+                  temperatureHigh: 63,
+                  rainfall: 0,
+                  averageWindSpeed: 6,
+                  peakWindGust: 15,
+                  averageHumidity: 72,
+                  averageDewPoint: 44,
+                  averagePressure: 30.15,
+                  peakUvIndex: 4,
+                  peakSolarRadiation: 620,
+                },
+              ]
+            : [],
+      },
+    });
+  });
+  await page.goto("/");
+  const current = page.getByRole("region", { name: "Current conditions" });
+  const history = page.getByRole("region", { name: "Weather history" });
+  await expect(
+    current.getByRole("heading", { name: "68°", exact: true }),
+  ).toBeVisible();
+  expect((await history.boundingBox())!.y).toBeGreaterThan(
+    (await current.boundingBox())!.y,
+  );
+  await expect(
+    history.getByRole("img", { name: "Nov 14, Low 49°F, high 63°F" }),
+  ).toBeVisible();
+  await expect(
+    history.getByRole("img", { name: "Nov 13, No readings" }),
+  ).toBeVisible();
+  await expect(
+    history.getByRole("button", { name: /Nov 14|selected day/i }),
+  ).toHaveCount(0);
+  await expect(
+    history.getByText(/Lowest in range|Highest in range/),
+  ).toHaveCount(0);
+  await history
+    .getByRole("combobox", { name: "Reading" })
+    .selectOption({ label: "Rainfall" });
+  await expect(
+    history.getByRole("img", { name: "Nov 14, 0 in" }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "30 days" }).click();
+  await expect(history.getByRole("img")).toHaveCount(30);
+  await history.getByLabel("Ending").fill("2026-11-10");
+  await expect(
+    history.getByText("No weather readings for this date range."),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Later range" }).click();
+  await expect(history.getByLabel("Ending")).toHaveValue("2026-11-15");
+  await expect(history.getByRole("img")).toHaveCount(30);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    history.getByRole("combobox", { name: "Reading" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  const ending = history.getByLabel("Ending", { exact: true });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(ending).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(ending).toHaveCSS("color-scheme", "light");
+  await history.getByRole("button", { name: "Earlier range" }).click();
+  await expect(ending).toHaveValue("2026-10-16");
+  await expect(
+    history.getByText("No weather readings for this date range."),
+  ).toBeVisible();
+  await expect(
+    history.getByRole("button", { name: "Earlier range" }),
+  ).toBeDisabled();
+});
+
+test("reports unavailable history from the real API without affecting current conditions", async ({
+  page,
+  request,
+}) => {
+  const response = page.waitForResponse((r) =>
+    new URL(r.url()).pathname.endsWith("/weather-history/daily"),
+  );
+  await page.goto("/");
+  const unavailable = await response;
+  expect(unavailable.status()).toBe(503);
+  if (new URL(unavailable.url()).origin !== new URL(page.url()).origin) {
+    expect(await unavailable.headerValue("access-control-allow-origin")).toBe(
+      new URL(page.url()).origin,
+    );
+  }
+  await expect(
+    page.getByRole("region", { name: "Weather history" }).getByRole("alert"),
+  ).toHaveText("Weather history is unavailable.");
+  await expect(
+    page.getByRole("heading", { name: "68°", exact: true }),
+  ).toBeVisible();
+
+  const problem = await request.get(unavailable.url());
+  expect(problem.status()).toBe(503);
+  expect(await problem.json()).toMatchObject({
+    title: "Weather history unavailable",
+  });
 });

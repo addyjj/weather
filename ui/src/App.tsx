@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 import { Home } from "./pages";
 import "./App.css";
-import { AppHeader } from "./components";
+import { AppHeader, WeatherHistoryPanel } from "./components";
 import { useDevices, useSignalR } from "./hooks";
 
 const queryClient = new QueryClient();
@@ -31,16 +31,19 @@ function AppContent() {
       <p role="status" className="px-4 py-1 text-xs text-slate-500">
         {isConnected ? "Live updates connected" : "Live updates reconnecting"}
       </p>
-      <div className="flex h-screen overflow-hidden">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <Home data={deviceData} isLoading={isLoading} error={error} />
-            }
-          />
-        </Routes>
-      </div>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Home
+              data={deviceData}
+              isLoading={isLoading}
+              error={error}
+              history={<WeatherHistoryPanel />}
+            />
+          }
+        />
+      </Routes>
     </div>
   );
 }

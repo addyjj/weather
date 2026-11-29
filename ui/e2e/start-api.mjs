@@ -81,6 +81,8 @@ const api = spawn(
     env: {
       ...process.env,
       DOTNET_CLI_TELEMETRY_OPTOUT: "1",
+      ConnectionStrings__sql: "",
+      WeatherHistory__TimeZone: "UTC",
       ASPNETCORE_URLS: "http://127.0.0.1:5128",
       Ambient__ApiUrl: "http://127.0.0.1:5129/",
       Ambient__SocketUrl: "http://127.0.0.1:5129",

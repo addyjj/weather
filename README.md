@@ -58,6 +58,7 @@ host on port 5000. Override it with `-- --urls http://localhost:5051` or
 | --- | --- |
 | `GET /Devices` | Registered Ambient devices with `name`, `location`, and `latestData` |
 | `GET /Devices/{macAddress}/data` | Ambient device readings, newest first |
+| `GET /weather-history/daily` | Daily aggregates from the imported SQL weather archive |
 
 The data route accepts optional `endDate` (an ISO 8601 timestamp, inclusive) and
 `limit` (default 10, range 1–100). Supply UTC (`Z`) or an explicit offset for
@@ -69,7 +70,7 @@ Invoke-RestMethod 'http://localhost:5001/Devices'
 Invoke-RestMethod 'http://localhost:5001/Devices/AA:BB:CC:DD:EE:FF/data?endDate=2026-11-14T12:00:00Z&limit=10'
 ```
 
-Both routes use camel-case JSON contracts. Readings contain
+Both device routes use camel-case JSON contracts. Readings contain
 `date`, `baromRel`, `tempOut`, `humidityOut`, `windDir`, `windSpeed`, `windGust`,
 `eventRain`, `dailyRain`, `uvIndex`, `feelsLike`, `dewPoint`, and `solarRadiation`.
 Missing device names/locations become empty strings, and missing reading fields
@@ -97,13 +98,14 @@ to `https://rt2.ambientweather.net`. Disconnected feeds retry after ten seconds 
 resubscribe. HTTP device queries continue working while the feed is unavailable.
 Chat streaming and background database imports are outside this host's scope.
 
-The `ui/` project proxies `/api/devices` and `/api/weatherHub` to
+The `ui/` project proxies `/api/devices`, `/api/weather-history/daily`, and `/api/weatherHub` to
 this host, including WebSocket upgrades. Start the API with `--no-launch-profile`
 as above to use port 5001, then run `npm run dev` from `ui/`. Set
 `WEATHER_API_URL` on the UI development process if you use another backend port.
 Its `npm run test:e2e` command uses Playwright, the real API host, and a local
 Ambient HTTP/Socket.IO stub to verify initial readings, live updates, reconnects,
-and loading/empty/error states without live credentials.
+and loading, empty, and error states without live credentials. It also checks the
+history chart with fixed daily responses and the real API's unavailable SQL response.
 
 ## Separate UI hosting, HTTPS, and User Secrets
 
@@ -281,6 +283,30 @@ when calling the history tool; the current-conditions tool still works without i
 
 Use credentials with SELECT access to `dbo.DeviceData`. Secrets belong in the
 server environment or ignored local settings, not committed configuration.
+
+## Daily weather history dashboard
+
+The dashboard shows weather history below current conditions with a reading picker
+and 7-, 14-, and 30-day views. The REST API uses the same `ConnectionStrings:sql`
+archive as the importer. Import readings for the station shown on the dashboard.
+Set `WeatherHistory__TimeZone` on the API to the station's
+time zone, such as `America/Chicago`, to group readings by station day. The default
+is `UTC`. Use the station's time zone so daily rainfall aligns with the station's
+counter reset.
+
+```powershell
+Invoke-RestMethod 'http://localhost:5001/weather-history/daily?days=14&end=2026-11-15'
+```
+
+`days` accepts 1–30 and defaults to 7. The optional `end` is an inclusive calendar
+date and defaults to the last day in the archive, or today's date in the configured
+time zone when the archive is empty. The response includes the requested dates,
+archive bounds, time zone, and daily readings in date order. Days without samples
+are omitted. Temperature shows the low and high in °F. Rainfall uses the maximum
+of the station's cumulative daily counter in inches. Wind gust, UV index, and
+solar radiation are daily peaks. Wind speed, humidity, dew point, and barometric
+pressure are sample averages. A missing or unavailable archive returns HTTP 503
+and the dashboard continues to show live conditions.
 
 ## Query weather history
 
@@ -597,9 +623,9 @@ example `Serilog__MinimumLevel__Override__Weather=Debug` for more app detail).
   transactional SQL insert adapter. The existing read model maps stored readings;
   application import DTOs stay independent of EF Core and Ambient payload names.
 
-The REST device routes use Ambient Weather. The shared OData pipeline remains
-available for future SQL history routes. No automatic schema creation,
-or migrations are performed by either host.
+The REST device routes use Ambient Weather. The daily history route runs a bounded
+SQL aggregate query through its own typed use case. The MCP history tool uses the
+shared OData query pipeline. Neither host creates or migrates the schema on startup.
 
 No Core project is needed until domain behavior exists. No mediator is needed.
 SQL persistence is used by the explicit import workflow. HTTP calls and cancellation flow asynchronously through the

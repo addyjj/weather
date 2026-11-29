@@ -8,6 +8,8 @@ using Weather.WebApi.HostedServices;
 using Weather.WebApi.Hubs;
 using Weather.Infrastructure.HealthChecks;
 using Weather.WebApi.HealthChecks;
+using Weather.Infrastructure.WeatherHistory;
+using Weather.UseCases.WeatherHistory.GetDailyWeatherHistory;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.Local.json"), optional: true);
@@ -36,6 +38,11 @@ builder.Services.AddTransient<AmbientDeviceQuery>();
 builder.Services.AddTransient<IDeviceQuery>(services => services.GetRequiredService<AmbientDeviceQuery>());
 builder.Services.AddTransient<GetDevicesHandler>();
 builder.Services.AddTransient<GetDeviceDataHandler>();
+builder.Services.AddWeatherHistoryDatabase(builder.Configuration.GetConnectionString("sql"));
+builder.Services.AddSingleton(new DailyWeatherHistorySettings(builder.Configuration["WeatherHistory:TimeZone"] ?? "UTC"));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddTransient<IDailyWeatherHistory, SqlDailyWeatherHistory>();
+builder.Services.AddTransient<GetDailyWeatherHistoryHandler>();
 builder.Services.AddHealthChecks()
     .AddCheck("database", new DatabaseHealthCheck(builder.Configuration.GetConnectionString("sql")),
         tags: ["detail"], timeout: TimeSpan.FromSeconds(10))
